@@ -126,6 +126,26 @@ except ImportError:
                           [item.name for item in six._moved_attributes])
 def test_move_items(item_name):
     """Ensure that everything loads correctly."""
+    saved_modules = set(sys.modules)
+    moved_cls = type(six.moves)
+    missing = object()
+    saved_descr = moved_cls.__dict__.get(item_name, missing)
+    saved_attr = six.moves.__dict__.get(item_name, missing)
+    try:
+        _check_move_item(item_name)
+    finally:
+        # Undo the lazy resolution so later tests see pristine state.
+        for name in set(sys.modules) - saved_modules:
+            del sys.modules[name]
+        if saved_attr is missing:
+            six.moves.__dict__.pop(item_name, None)
+        else:
+            six.moves.__dict__[item_name] = saved_attr
+        if saved_descr is not missing and item_name not in moved_cls.__dict__:
+            setattr(moved_cls, item_name, saved_descr)
+
+
+def _check_move_item(item_name):
     try:
         item = getattr(six.moves, item_name)
         if isinstance(item, types.ModuleType):
